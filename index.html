@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Mein Pizzateig</title>
+<style>
+/* Layout: eine Spalte, drei Reiter unten */
+:root{--bg:#f4f5f2;--card:#fff;--fg:#1f2421;--mute:#656d68;--line:#d9ddd8;--acc:#c4361f;--on:#fff;--ok:#2f7d4f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161917;--card:#202522;--fg:#eceeea;--mute:#9da59f;--line:#343b36;--acc:#ef6a50;--on:#1b0e0b;--ok:#6cc48d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161917;--card:#202522;--fg:#eceeea;--mute:#9da59f;--line:#343b36;--acc:#ef6a50;--on:#1b0e0b;--ok:#6cc48d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding-block:16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:24px;margin:0 0 12px}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit;width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.box.plan div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.plan b{font-variant-numeric:tabular-nums;text-align:right}
+.row{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.row>span{flex:1;min-width:0}.row input{width:4.2em;padding:6px;text-align:center}.row button{border:1px solid var(--line);background:none;border-radius:8px;width:36px;height:36px}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0}.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.warn{color:var(--acc);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;background:none;padding:10px 2px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--on);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.f{min-width:0;text-align:center}.f.w{grid-column:1/-1}
+.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.st{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.st button{width:44px;height:48px;border:0;background:none;font-size:24px;color:var(--acc)}
+.st label{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:4px;font-weight:700}.st label input{width:3.5em;padding:6px 2px;text-align:center;font-weight:700}
+.st b{flex:1;font-variant-numeric:tabular-nums}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.res div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.res small{display:block;color:var(--mute)}.res strong{font-size:24px;font-variant-numeric:tabular-nums}
+.btn{width:100%;border:1px solid var(--acc);border-radius:10px;padding:13px;background:var(--card);color:var(--acc);font-weight:700;margin-top:8px}
+.btn.p{background:var(--acc);color:var(--on)}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.box h2{font-size:18px;margin:0 0 6px}
+.time{font-size:56px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0}
+progress{width:100%;accent-color:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;padding:16px 4px;color:var(--mute)}
+nav button[aria-current="true"]{color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Mein Pizzateig</h1>
+<section id="v0">
+  <div class="f"><span>Wann sollen die Teiglinge fertig sein?</span><div class="grid" style="margin:0"><select id="tag" aria-label="Tag"></select><input type="time" id="uhr" aria-label="Uhrzeit" value="17:00"></div></div>
+  <div class="grid" id="fields"></div>
+  <div class="f"><span>Hefetyp</span><div class="seg" id="yeast"></div></div>
+  <h2 id="total" style="font-size:18px;margin:16px 0 0"></h2>
+  <div class="res" id="res"></div>
+  <div class="box plan" id="plan"></div>
+  <p class="note" id="ynote"></p>
+  <button class="btn p" id="go">Kneten starten</button>
+  <button class="btn" id="save">Als meine Einstellungen speichern</button>
+  <button class="btn" id="load">Meine Einstellungen laden</button>
+  <p class="note" id="msg" role="status"></p>
+</section>
+<section id="v1" hidden></section>
+<section id="v2" hidden></section>
+</main>
+<nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id);
+const DEF={balls:1,weight:220,water:65,salt:3,stockH:20,stockT:3,stueckH:5,stueckT:20,y:'TH',allWater:false,steps:[{k:'weigh',m:0},{k:'yeast',m:0},{k:'flour',m:3},{k:'rest',m:20},{k:'knead',m:10},{k:'rest',m:10},{k:'fold',m:0}]};
+const NAMES={weigh:'Abwiegen',yeast:'Hefe auflösen',flour:'Mehl einarbeiten',rest:'Ruhezeit',knead:'Kneten mit Salz',more:'Weiter kneten',fold:'Dehnen und falten'};
+let S={...DEF},mine={...DEF},batches=[];
+const de=(n,d=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const F={balls:['Anzahl Teigballen',1,1,50,''],weight:['Teigballengewicht',10,100,500,' g'],water:['Wasser',1,50,90,' %'],salt:['Salz',0.1,0,4,' %'],stockH:['Stockgare',1,0,96,' h'],stockT:['Temperatur Stockgare',1,1,30,' °C'],stueckH:['Stückgare',1,0,96,' h'],stueckT:['Temperatur Stückgare',1,1,30,' °C']};
+const SHOW=['balls','weight','water*','salt*','stockH','stockT','stueckH','stueckT'];
+/* ältere gespeicherte Werte übernehmen */
+function mig(s){const o={...DEF,...s};if(s.rtH!=null&&s.stockH==null)Object.assign(o,{stockH:s.ktH,stockT:s.ktT,stueckH:s.rtH,stueckT:s.rtT});o.y=o.y==='FH'?'FH':'TH';return o}
+const knet=()=>S.steps.reduce((a,x)=>a+x.m,0)*6e4;
+let ziel=null;
+/* Wunschzeit: Tag + Uhrzeit, voreingestellt morgen 17 Uhr */
+function readZiel(){const [h,m]=$('uhr').value.split(':').map(Number);if(isNaN(h))return;const d=new Date();d.setDate(d.getDate()+ +$('tag').value);d.setHours(h,m,0,0);ziel=d}
+$('tag').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()+i);return `<option value="${i}">${['Heute','Morgen'][i]||d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'})}</option>`}).join('');
+$('tag').value='1';
+function calc(s){
+  const total=s.balls*s.weight*1.03;
+  const flour=total/(1+(s.water+s.salt)/100);
+  const eq=Math.max(1,s.stockH*2**((s.stockT-20)/11)+s.stueckH*2**((s.stueckT-20)/11));
+  const fresh=flour*Math.min(2,6.4/eq**1.5)/100;
+  return {total,flour,water:flour*s.water/100,salt:flour*s.salt/100,yeast:s.y==='FH'?fresh:fresh/3,yl:s.y==='FH'?'Frische Hefe':'Trockenhefe'};
+}
+const g=(v,d=0)=>de(v,d)+' g';
+
+const avail=()=>Math.floor((ziel-Date.now()-knet())/36e5);
+function renderPlan(){
+  const t=ziel.getTime(),start=t-(S.stockH+S.stueckH)*36e5-knet();
+  $('plan').innerHTML='<h2>Dein Zeitplan</h2>'+[['Kneten beginnen',start],['Stockgare ab',start+knet()],['Teiglinge formen',t-S.stueckH*36e5],['Fertig zum Backen',t]].map(([a,v])=>`<div><span>${a}</span><b>${when(v)}</b></div>`).join('')+(start<Date.now()-6e4?(avail()>0?`<p class="warn">Bis dahin passen nur ${avail()} h Gare, eingestellt sind ${de(S.stockH+S.stueckH,1)} h.</p><button class="btn" data-a="fit">Garzeiten auf ${avail()} h kürzen</button>`:'<p class="warn">Diese Zeit ist zu knapp. Wähle eine spätere.</p>'):'');
+}
+function renderCalc(){
+  $('fields').innerHTML=SHOW.map(x=>{const k=x.replace('*',''),[l,st,,,u]=F[k],d=st<1?1:0;
+    return `<div class="f${x!==k?' w':''}"><span>${l}</span><div class="st"><button data-k="${k}" data-d="-1" aria-label="${l} verringern">−</button>${/^st..[kc]?.*H$/.test(k)?`<label><input type="number" inputmode="decimal" min="0" max="96" step="any" id="in-${k}" data-h="${k}" value="${S[k]}" aria-label="${l} in Stunden">h</label>`:`<b>${de(S[k],d)}${u}</b>`}<button data-k="${k}" data-d="1" aria-label="${l} erhöhen">+</button></div></div>`}).join('');
+  $('yeast').innerHTML=[['FH','Frische Hefe'],['TH','Trockenhefe']].map(([k,t])=>`<button data-y="${k}" aria-pressed="${S.y===k}">${t}</button>`).join('');
+  renderResult();
+}
+function renderResult(){
+  const c=calc(S);
+  $('total').textContent='Teig gesamt '+g(c.total);
+  $('res').innerHTML=[['Mehl',g(c.flour)],['Wasser',g(c.water)],['Salz',g(c.salt,1)],[c.yl,g(c.yeast,c.yeast<10?2:0)]].map(([a,b])=>`<div><small>${a}</small><strong>${b}</strong></div>`).join('');
+  $('ynote').textContent='Hefe: an der neapolitanischen Vorgabe ausgerichtet, ein Richtwert. Kleine Mengen mit der Feinwaage wiegen. 1 g Trockenhefe entspricht 3 g frischer Hefe. Enthalten sind 3 % Teigreserve.';
+  renderPlan();
+}
+
+/* Speicher und Erinnerungen auf dem Gerät */
+const P=window.Capacitor?.Plugins||{};
+const store={
+  async get(k){try{const v=P.Preferences?(await P.Preferences.get({key:k})).value:localStorage.getItem(k);return JSON.parse(v)}catch(e){return null}},
+  async set(k,v){const value=JSON.stringify(v);if(P.Preferences)await P.Preferences.set({key:k,value});else localStorage.setItem(k,value)}};
+const say=t=>{$('msg').textContent=t};
+async function notify(id,title,at){const n=P.LocalNotifications;if(!n||at<Date.now()+1000)return;
+  try{if((await n.requestPermissions()).display==='granted')await n.schedule({notifications:[{id,title:'Mein Pizzateig',body:title,schedule:{at:new Date(at),allowWhileIdle:true}}]})}catch(e){}}
+async function unnotify(...ids){try{await P.LocalNotifications?.cancel({notifications:ids.map(id=>({id}))})}catch(e){}}
+const nid=b=>Math.floor(b.start/1000)%1e8*10;
+const ready=(async()=>{
+  const s=await store.get('pz-set');if(s){mine=mig(s);S={...mine};renderCalc()}
+  batches=await store.get('pz-batches')||[];renderList();
+})();
+async function saveSettings(){await ready;const v={...S};
+  try{await store.set('pz-set',v);mine=v;say('Einstellungen gespeichert.')}catch(e){say('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')}}
+async function putBatch(b){await ready;
+  const next=[...batches.filter(x=>x.id!==b.id),b];await store.set('pz-batches',next);batches=next;renderList();
+  const x=times(b);await notify(nid(b)+1,'Jetzt die Teiglinge formen.',x.form);await notify(nid(b)+2,'Deine Teiglinge sind fertig.',x.end)}
+async function delBatch(id){await ready;const b=batches.find(x=>x.id===id);batches=batches.filter(x=>x.id!==id);renderList();
+  try{await store.set('pz-batches',batches)}catch(e){}if(b)unnotify(nid(b)+1,nid(b)+2)}
+
+/* Knetmodus */
+let K=null,lock=null,ac=null;
+function steps(s){const c=calc(s),all=s.allWater;
+  const text={weigh:`${g(c.flour)} Mehl, ${g(c.water)} Wasser, ${g(c.salt,1)} Salz, ${g(c.yeast,c.yeast<10?2:0)} ${c.yl}.`,
+    yeast:all?`${c.yl} im gesamten Wasser (kühl) auflösen.`:`${c.yl} in etwa 90 % des Wassers (kühl) auflösen. Den Rest zurückhalten.`,
+    flour:'Mehl nach und nach zugeben und grob vermengen.',rest:'Schüssel abdecken und den Teig ruhen lassen.',
+    knead:`Salz${all?'':' und restliches Wasser'} zugeben und kneten, bis der Teig glatt ist.`,more:'Weiterkneten, bis der Teig elastisch ist.',
+    fold:'Den Teig rundum dehnen und zur Mitte falten.'};
+  return s.steps.map(x=>[NAMES[x.k],text[x.k],x.m*60])}
+function editor(){return `<div class="box"><h2>Dein Knetablauf</h2><label class="chk"><input type="checkbox" id="allw"${S.allWater?' checked':''}>Wasser komplett am Anfang verwenden</label>${S.steps.map((x,i)=>`<div class="row"><span>${NAMES[x.k]}</span><input type="number" inputmode="numeric" min="0" max="1440" data-m="${i}" value="${x.m}" aria-label="${NAMES[x.k]} in Minuten">min<button data-up="${i}" aria-label="Nach oben"${i?'':' disabled'}>↑</button><button data-rm="${i}" aria-label="Entfernen">×</button></div>`).join('')}<button class="btn" data-add="rest">+ Ruhezeit</button><button class="btn" data-add="more">+ Knetzeit</button><button class="btn" data-a="savek">Ablauf speichern</button><button class="btn" data-a="reset">Standardablauf</button><p class="note" id="kmsg" role="status"></p></div><button class="btn p" data-a="start">Kneten starten</button>`}
+async function saveKnead(){await ready;const v={...mine,steps:S.steps,allWater:S.allWater};let t='Ablauf gespeichert.';
+  try{await store.set('pz-set',v);mine=v}catch(e){t='Speichern hat nicht geklappt. Bitte noch einmal versuchen.'}
+  if($('kmsg'))$('kmsg').textContent=t}
+const mins=v=>Math.min(1440,Math.max(0,Math.round(+v||0)));
+function startKnead(){K={s:{...S},i:0,end:0,left:null,rang:false,saved:false,err:''};view(1);
+  navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}
+const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+const remain=d=>K.end?Math.max(0,Math.ceil((K.end-Date.now())/1000)):(K.left??d);
+function renderKnead(){
+  const el=$('v1');
+  if(!K){el.innerHTML=editor();return}
+  const all=steps(K.s);
+  if(K.i>=all.length){el.innerHTML=`<div class="box"><h2>Teig ist fertig geknetet</h2><p>Speichere ihn, dann siehst du unter „Teiglinge“, wie lange er noch gehen muss.</p>${K.saved?'<p class="note">Gespeichert.</p>':'<button class="btn p" data-a="keep">Teig speichern</button>'}<p class="note">${K.err}</p><button class="btn" data-a="stop">Beenden</button></div>`;return}
+  const [h,t,d]=all[K.i],r=remain(d);
+  el.innerHTML=`<div class="box"><p class="note">Schritt ${K.i+1} von ${all.length}</p><h2>${h}</h2><p>${t}</p>${K.end?'':`<div class="row"><span>Dauer in Minuten</span><input type="number" inputmode="numeric" min="0" max="1440" id="cur" value="${K.s.steps[K.i].m}"></div>`}${d?`<div class="time" id="tm">${mmss(r)}</div><button class="btn" data-a="timer">${K.end?'Pause':r===0?'Zeit ist um':'Timer starten'}</button>`:''}<button class="btn p" data-a="next">Weiter</button><button class="btn" data-a="pause">Ruhezeit danach einschieben</button>${K.i?'<button class="btn" data-a="back">Zurück</button>':''}<button class="btn" data-a="stop">Abbrechen</button></div>`;
+}
+function beep(){try{const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start();o.stop(ac.currentTime+.8)}catch(e){}navigator.vibrate?.(500)}
+function jump(n){unnotify(1);K.i+=n;K.end=0;K.left=null;K.rang=false;renderKnead()}
+
+/* Teiglinge */
+let ask='';
+const when=t=>new Date(t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function times(b){const a=b.stockH??b.ktH,c=b.stueckH??b.rtH;return {form:b.start+a*36e5,end:b.start+(a+c)*36e5,tA:b.stockT,tB:b.stueckT}}
+function phase(b){const x=times(b),n=Date.now(),t=v=>v==null?'':' bei '+v+' °C';
+  if(n>=x.end)return 'Fertig zum Backen';
+  if(n<x.form)return 'Stockgare'+t(x.tA)+', formen '+when(x.form);
+  return 'Stückgare'+t(x.tB)}
+function renderList(){
+  const el=$('v2');
+  if(!batches.length){el.innerHTML='<div class="box"><h2>Noch keine Teiglinge</h2><p>Nach dem Kneten speicherst du den Teig. Dann steht hier, wann er fertig ist.</p></div>';return}
+  el.innerHTML=[...batches].sort((a,b)=>b.start-a.start).map(b=>{const x=times(b),all=x.end-b.start;return `<div class="box"><h2>${+b.balls||0} × ${+b.weight||0} g</h2><p><b>${phase(b)}</b></p><progress max="1" value="${all?Math.min(1,(Date.now()-b.start)/all):1}"></progress><p class="note">Angesetzt ${when(b.start)}<br>Fertig ${when(x.end)}${b.ziel&&Math.abs(b.ziel-x.end)>18e5?'<br>Gewünscht war '+when(b.ziel):''}</p><button class="btn" data-del="${b.id.replace(/[^\w-]/g,'')}">${ask===b.id?'Wirklich löschen?':'Löschen'}</button></div>`}).join('');
+}
+
+function view(n){[0,1,2].forEach(i=>$('v'+i).hidden=i!==n);
+  $('nav').innerHTML=['Rechner','Kneten','Teiglinge'].map((t,i)=>`<button data-v="${i}" aria-current="${i===n}">${t}</button>`).join('');
+  if(n===0)renderResult();if(n===1)renderKnead();if(n===2)renderList();scrollTo(0,0)}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.v)view(+d.v);
+  else if(d.k){const [,st,lo,hi]=F[d.k];S[d.k]=Math.round(Math.min(hi,Math.max(lo,S[d.k]+st*d.d))*100)/100;say('');renderCalc()}
+  else if(d.y){S.y=d.y;renderCalc()}
+  else if(t.id==='save')saveSettings();
+  else if(d.add){const a=[...S.steps],i=a.findIndex(x=>x.k==='fold');a.splice(i<0?a.length:i,0,{k:d.add,m:d.add==='rest'?20:5});S.steps=a;renderKnead()}
+  else if(d.up){const i=+d.up,a=[...S.steps];[a[i-1],a[i]]=[a[i],a[i-1]];S.steps=a;renderKnead()}
+  else if(d.rm){S.steps=S.steps.filter((x,i)=>i!==+d.rm);renderKnead()}
+  else if(d.a==='reset'){S.steps=DEF.steps;S.allWater=false;renderKnead()}
+  else if(d.a==='savek')saveKnead();
+  else if(d.a==='pause'){const a=[...K.s.steps];a.splice(K.i+1,0,{k:'rest',m:15});K.s.steps=a;renderKnead()}
+  else if(d.a==='fit'){const a=avail();S.stueckH=Math.min(S.stueckH,a);S.stockH=a-S.stueckH;renderCalc()}
+  else if(t.id==='load'){S={...mine};renderCalc();say('Deine Einstellungen sind geladen.')}
+  else if(t.id==='go'||d.a==='start')startKnead();
+  else if(d.a==='next')jump(1);
+  else if(d.a==='back')jump(-1);
+  else if(d.a==='stop'){unnotify(1);K=null;lock?.release().catch(()=>{});view(0)}
+  else if(d.a==='timer'){const du=steps(K.s)[K.i][2];
+    try{ac=ac||new AudioContext();ac.resume()}catch(x){}
+    if(K.end){K.left=remain(du);K.end=0;unnotify(1)}else{const r=remain(du)||du;K.end=Date.now()+r*1000;K.rang=false;notify(1,'Zeit ist um, weiter geht es.',K.end)}renderKnead()}
+  else if(d.a==='keep'){const s=K.s,k=K;t.disabled=true;
+    try{await putBatch({id:'t'+Date.now(),start:Date.now(),balls:s.balls,weight:s.weight,stockH:s.stockH,stockT:s.stockT,stueckH:s.stueckH,stueckT:s.stueckT,ziel:ziel.getTime()});k.saved=true}catch(x){k.err='Speichern hat nicht geklappt. Bitte noch einmal versuchen.'}renderKnead()}
+  else if(d.del){if(ask===d.del){ask='';delBatch(d.del)}else{ask=d.del;renderList()}}
+});
+['tag','uhr'].forEach(i=>$(i).addEventListener('input',()=>{readZiel();renderPlan()}));
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='allw')S.allWater=t.checked;
+  if(t.dataset.m)S.steps=S.steps.map((x,i)=>i===+t.dataset.m?{...x,m:mins(t.value)}:x);
+  if(t.id==='cur'&&K){K.s.steps=K.s.steps.map((x,i)=>i===K.i?{...x,m:mins(t.value)}:x);K.left=null;K.rang=false;const el=$('tm');if(el)el.textContent=mmss(mins(t.value)*60)}
+});
+/* Timer-Knopf erscheint, sobald eine Dauer eingetragen ist */
+document.addEventListener('change',e=>{if(e.target.id==='cur'&&!!mins(e.target.value)!==!!$('tm'))renderKnead()});
+document.addEventListener('input',e=>{const k=e.target.dataset.h;if(!k)return;const v=parseFloat(e.target.value);S[k]=isNaN(v)?0:Math.min(96,Math.max(0,v));say('');renderResult()});
+setInterval(()=>{if(!K||!K.end)return;const r=remain(0),el=$('tm');if(el)el.textContent=mmss(r);
+  if(!r&&!K.rang){K.rang=true;K.end=0;K.left=0;beep();renderKnead()}},500);
+setInterval(()=>{if(!$('v2').hidden&&!ask)renderList()},60000);
+readZiel();renderCalc();view(0);
+</script>
+
+</body>
+</html>
