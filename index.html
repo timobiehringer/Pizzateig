@@ -68,8 +68,8 @@ nav button[aria-current="true"]{color:var(--acc);font-weight:700}
 <nav id="nav"></nav>
 <script>
 const $=id=>document.getElementById(id);
-const DEF={balls:1,weight:220,water:65,salt:3,stockH:20,stockT:3,stueckH:5,stueckT:20,y:'TH',yAdj:0,allWater:false,steps:[{k:'weigh',m:0},{k:'yeast',m:0},{k:'flour',m:3},{k:'rest',m:20},{k:'knead',m:10},{k:'rest',m:10},{k:'fold',m:0}]};
-const NAMES={weigh:'Abwiegen',yeast:'Hefe auflösen',flour:'Mehl einarbeiten',rest:'Ruhezeit',knead:'Kneten mit Salz',more:'Weiter kneten',fold:'Dehnen und falten'};
+const DEF={balls:1,weight:220,water:65,salt:3,stockH:20,stockT:3,stueckH:5,stueckT:20,y:'TH',yAdj:0,allWater:false,steps:[{k:'mix',m:0},{k:'knead',m:7},{k:'fold',m:0},{k:'rest',m:30},{k:'fold',m:0},{k:'rest',m:30},{k:'fridge',m:0}]};
+const NAMES={weigh:'Abwiegen',yeast:'Hefe auflösen',flour:'Kneten',mix:'Zutaten vermengen',fridge:'Kühlschrank',rest:'Ruhezeit',knead:'Kneten',more:'Weiter kneten',fold:'Dehnen und falten'};
 let S={...DEF},mine={...DEF},batches=[];
 const de=(n,d=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
 const F={balls:['Anzahl Teigballen',1,1,50,''],weight:['Teigballengewicht',10,100,500,' g'],water:['Wasser',1,50,70,' %'],salt:['Salz',0.1,0,4,' %'],stockH:['Stockgare',1,0,96,' h'],stockT:['Temperatur Stockgare',1,1,24,' °C'],stueckH:['Stückgare',1,0,96,' h'],stueckT:['Temperatur Stückgare',1,1,24,' °C'],yAdj:['Hefemenge anpassen',5,-50,100,' %']};
@@ -137,13 +137,14 @@ async function delBatch(id){await ready;const b=batches.find(x=>x.id===id);batch
 /* Knetmodus */
 let K=null,lock=null,ac=null;
 function steps(s){const c=calc(s),all=s.allWater;
-  const text={weigh:`${g(c.flour)} Mehl, ${g(c.water)} Wasser, ${g(c.salt,1)} Salz, ${g(c.yeast,c.yeast<10?2:0)} ${c.yl}.`,
+  const text={mix:`${g(c.flour)} Mehl, ${g(c.water)} Wasser, ${g(c.salt,1)} Salz, ${g(c.yeast,c.yeast<10?2:0)} ${c.yl}. ${c.yl} ${all?'im gesamten Wasser':'in etwa 90 % des Wassers'} (kühl) auflösen, Mehl zugeben und grob vermengen.`,
+    fridge:s.stockH?`Teig abgedeckt in den Kühlschrank stellen: ${de(s.stockH,s.stockH%1?1:0)} h bei ${s.stockT} °C.`:'Teig abdecken und gehen lassen.',weigh:`${g(c.flour)} Mehl, ${g(c.water)} Wasser, ${g(c.salt,1)} Salz, ${g(c.yeast,c.yeast<10?2:0)} ${c.yl}.`,
     yeast:all?`${c.yl} im gesamten Wasser (kühl) auflösen.`:`${c.yl} in etwa 90 % des Wassers (kühl) auflösen. Den Rest zurückhalten.`,
     flour:'Mehl nach und nach zugeben und grob vermengen.',rest:'Schüssel abdecken und den Teig ruhen lassen.',
     knead:`Salz${all?'':' und restliches Wasser'} zugeben und kneten, bis der Teig glatt ist.`,more:'Weiterkneten, bis der Teig elastisch ist.',
     fold:'Den Teig rundum dehnen und zur Mitte falten.'};
   return s.steps.map(x=>[NAMES[x.k],text[x.k],x.m*60])}
-function editor(){return `<div class="box"><h2>Dein Knetablauf</h2><label class="chk"><input type="checkbox" id="allw"${S.allWater?' checked':''}>Wasser komplett am Anfang verwenden</label>${S.steps.map((x,i)=>`<div class="row"><span>${NAMES[x.k]}</span><input type="number" inputmode="numeric" min="0" max="1440" data-m="${i}" value="${x.m}" aria-label="${NAMES[x.k]} in Minuten">min<button data-up="${i}" aria-label="Nach oben"${i?'':' disabled'}>↑</button><button data-rm="${i}" aria-label="Entfernen">×</button></div>`).join('')}<button class="btn" data-add="rest">+ Ruhezeit</button><button class="btn" data-add="more">+ Knetzeit</button><button class="btn" data-a="savek">Ablauf speichern</button><button class="btn" data-a="reset">Standardablauf</button><p class="note" id="kmsg" role="status"></p></div><button class="btn p" data-a="start">Kneten starten</button>`}
+function editor(){return `<div class="box"><h2>Dein Knetablauf</h2><label class="chk"><input type="checkbox" id="allw"${S.allWater?' checked':''}>Wasser komplett am Anfang verwenden</label>${S.steps.map((x,i)=>`<div class="row"><span>${NAMES[x.k]}</span><input type="number" inputmode="numeric" min="0" max="1440" data-m="${i}" value="${x.m}" aria-label="${NAMES[x.k]} in Minuten">min<button data-up="${i}" aria-label="Nach oben"${i?'':' disabled'}>↑</button><button data-rm="${i}" aria-label="Entfernen">×</button></div>`).join('')}<button class="btn" data-add="rest">+ Ruhezeit</button><button class="btn" data-add="more">+ Knetzeit</button><button class="btn" data-add="fold">+ Dehnen und falten</button><button class="btn" data-a="savek">Ablauf speichern</button><button class="btn" data-a="reset">Standardablauf</button><p class="note" id="kmsg" role="status"></p></div><button class="btn p" data-a="start">Kneten starten</button>`}
 async function saveKnead(){await ready;const v={...mine,steps:S.steps,allWater:S.allWater};let t='Ablauf gespeichert.';
   try{await store.set('pz-set',v);mine=v}catch(e){t='Speichern hat nicht geklappt. Bitte noch einmal versuchen.'}
   if($('kmsg'))$('kmsg').textContent=t}
@@ -187,7 +188,7 @@ document.addEventListener('click',async e=>{
   else if(d.k){const [,st,lo,hi]=F[d.k];S[d.k]=Math.round(Math.min(hi,Math.max(lo,S[d.k]+st*d.d))*100)/100;say('');renderCalc()}
   else if(d.y){S.y=d.y;renderCalc()}
   else if(t.id==='save')saveSettings();
-  else if(d.add){const a=[...S.steps],i=a.findIndex(x=>x.k==='fold');a.splice(i<0?a.length:i,0,{k:d.add,m:d.add==='rest'?20:5});S.steps=a;renderKnead()}
+  else if(d.add){const a=[...S.steps],i=a.findIndex(x=>x.k==='fridge');a.splice(i<0?a.length:i,0,{k:d.add,m:{rest:30,more:5,fold:0}[d.add]});S.steps=a;renderKnead()}
   else if(d.up){const i=+d.up,a=[...S.steps];[a[i-1],a[i]]=[a[i],a[i-1]];S.steps=a;renderKnead()}
   else if(d.rm){S.steps=S.steps.filter((x,i)=>i!==+d.rm);renderKnead()}
   else if(d.a==='reset'){S.steps=DEF.steps;S.allWater=false;renderKnead()}
