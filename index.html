@@ -68,14 +68,14 @@ nav button[aria-current="true"]{color:var(--acc);font-weight:700}
 <nav id="nav"></nav>
 <script>
 const $=id=>document.getElementById(id);
-const DEF={balls:1,weight:220,water:65,salt:3,stockH:20,stockT:3,stueckH:5,stueckT:20,y:'TH',allWater:false,steps:[{k:'weigh',m:0},{k:'yeast',m:0},{k:'flour',m:3},{k:'rest',m:20},{k:'knead',m:10},{k:'rest',m:10},{k:'fold',m:0}]};
+const DEF={balls:1,weight:220,water:65,salt:3,stockH:20,stockT:3,stueckH:5,stueckT:20,y:'TH',yAdj:0,allWater:false,steps:[{k:'weigh',m:0},{k:'yeast',m:0},{k:'flour',m:3},{k:'rest',m:20},{k:'knead',m:10},{k:'rest',m:10},{k:'fold',m:0}]};
 const NAMES={weigh:'Abwiegen',yeast:'Hefe auflösen',flour:'Mehl einarbeiten',rest:'Ruhezeit',knead:'Kneten mit Salz',more:'Weiter kneten',fold:'Dehnen und falten'};
 let S={...DEF},mine={...DEF},batches=[];
 const de=(n,d=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
-const F={balls:['Anzahl Teigballen',1,1,50,''],weight:['Teigballengewicht',10,100,500,' g'],water:['Wasser',1,50,90,' %'],salt:['Salz',0.1,0,4,' %'],stockH:['Stockgare',1,0,96,' h'],stockT:['Temperatur Stockgare',1,1,30,' °C'],stueckH:['Stückgare',1,0,96,' h'],stueckT:['Temperatur Stückgare',1,1,30,' °C']};
-const SHOW=['balls','weight','water*','salt*','stockH','stockT','stueckH','stueckT'];
+const F={balls:['Anzahl Teigballen',1,1,50,''],weight:['Teigballengewicht',10,100,500,' g'],water:['Wasser',1,50,70,' %'],salt:['Salz',0.1,0,4,' %'],stockH:['Stockgare',1,0,96,' h'],stockT:['Temperatur Stockgare',1,1,24,' °C'],stueckH:['Stückgare',1,0,96,' h'],stueckT:['Temperatur Stückgare',1,1,24,' °C'],yAdj:['Hefemenge anpassen',5,-50,100,' %']};
+const SHOW=['balls','weight','water*','salt*','stockH','stockT','stueckH','stueckT','yAdj*'];
 /* ältere gespeicherte Werte übernehmen */
-function mig(s){const o={...DEF,...s};if(s.rtH!=null&&s.stockH==null)Object.assign(o,{stockH:s.ktH,stockT:s.ktT,stueckH:s.rtH,stueckT:s.rtT});o.y=o.y==='FH'?'FH':'TH';return o}
+function mig(s){const o={...DEF,...s};if(s.rtH!=null&&s.stockH==null)Object.assign(o,{stockH:s.ktH,stockT:s.ktT,stueckH:s.rtH,stueckT:s.rtT});o.y=o.y==='FH'?'FH':'TH';o.water=Math.min(70,o.water);o.stockT=Math.max(1,Math.min(24,o.stockT));o.stueckT=Math.max(1,Math.min(24,o.stueckT));return o}
 const knet=()=>S.steps.reduce((a,x)=>a+x.m,0)*6e4;
 let ziel=null;
 /* Wunschzeit: Tag + Uhrzeit, voreingestellt morgen 17 Uhr */
@@ -84,10 +84,12 @@ $('tag').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDat
 $('tag').value='1';
 function calc(s){
   const total=s.balls*s.weight*1.03;
-  const flour=total/(1+(s.water+s.salt)/100);
-  const eq=Math.max(1,s.stockH*2**((s.stockT-20)/11)+s.stueckH*2**((s.stueckT-20)/11));
-  const fresh=flour*Math.min(2,6.4/eq**1.5)/100;
-  return {total,flour,water:flour*s.water/100,salt:flour*s.salt/100,yeast:s.y==='FH'?fresh:fresh/3,yl:s.y==='FH'?'Frische Hefe':'Trockenhefe'};
+  const eq=Math.max(1,s.stockH*2**((s.stockT-20)/5.382)+s.stueckH*2**((s.stueckT-20)/5.382));
+  /* Frischhefe in % vom Mehl, an Beispielrezepten ausgerichtet: Gehzeit, Teigmenge und Wasser */
+  const pct=Math.min(2,9.9/eq**1.4367*(total/226.6)**-0.1011*Math.exp(-0.000909*(s.water-65)))*(1+(s.yAdj||0)/100);
+  const flour=total/(1+(s.water+s.salt+pct)/100);
+  const fresh=flour*pct/100;
+  return {total,flour,water:flour*s.water/100,salt:flour*s.salt/100,yeast:s.y==='FH'?fresh:fresh/2.42,yl:s.y==='FH'?'Frische Hefe':'Trockenhefe'};
 }
 const g=(v,d=0)=>de(v,d)+' g';
 
@@ -98,7 +100,7 @@ function renderPlan(){
 }
 function renderCalc(){
   $('fields').innerHTML=SHOW.map(x=>{const k=x.replace('*',''),[l,st,,,u]=F[k],d=st<1?1:0;
-    return `<div class="f${x!==k?' w':''}"><span>${l}</span><div class="st"><button data-k="${k}" data-d="-1" aria-label="${l} verringern">−</button>${/^st..[kc]?.*H$/.test(k)?`<label><input type="number" inputmode="decimal" min="0" max="96" step="any" id="in-${k}" data-h="${k}" value="${S[k]}" aria-label="${l} in Stunden">h</label>`:`<b>${de(S[k],d)}${u}</b>`}<button data-k="${k}" data-d="1" aria-label="${l} erhöhen">+</button></div></div>`}).join('');
+    return `<div class="f${x!==k?' w':''}"><span>${l}</span><div class="st"><button data-k="${k}" data-d="-1" aria-label="${l} verringern">−</button>${/^st..[kc]?.*H$/.test(k)?`<label><input type="number" inputmode="decimal" min="0" max="96" step="any" id="in-${k}" data-h="${k}" value="${S[k]}" aria-label="${l} in Stunden">h</label>`:`<b>${k==='yAdj'&&S[k]>0?'+':''}${de(S[k],d)}${u}</b>`}<button data-k="${k}" data-d="1" aria-label="${l} erhöhen">+</button></div></div>`}).join('');
   $('yeast').innerHTML=[['FH','Frische Hefe'],['TH','Trockenhefe']].map(([k,t])=>`<button data-y="${k}" aria-pressed="${S.y===k}">${t}</button>`).join('');
   renderResult();
 }
@@ -106,7 +108,7 @@ function renderResult(){
   const c=calc(S);
   $('total').textContent='Teig gesamt '+g(c.total);
   $('res').innerHTML=[['Mehl',g(c.flour)],['Wasser',g(c.water)],['Salz',g(c.salt,1)],[c.yl,g(c.yeast,c.yeast<10?2:0)]].map(([a,b])=>`<div><small>${a}</small><strong>${b}</strong></div>`).join('');
-  $('ynote').textContent='Hefe: an der neapolitanischen Vorgabe ausgerichtet, ein Richtwert. Kleine Mengen mit der Feinwaage wiegen. 1 g Trockenhefe entspricht 3 g frischer Hefe. Enthalten sind 3 % Teigreserve.';
+  $('ynote').textContent='Hefe: an Beispielrezepten ausgerichtet, ein Richtwert. Kleine Mengen mit der Feinwaage wiegen. 1 g Trockenhefe entspricht rund 2,4 g frischer Hefe. Enthalten sind 3 % Teigreserve.'+(S.yAdj?` Hefemenge um ${Math.abs(S.yAdj)} % ${S.yAdj>0?'erhöht':'gesenkt'}.`:'');
   renderPlan();
 }
 

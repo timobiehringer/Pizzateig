@@ -1,0 +1,48 @@
+workflows:
+  ios:
+    name: Pizzateig iPhone
+    max_build_duration: 40
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: pizzateig-key   # Name des API-Schlüssels in Codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: de.timobiehringer.pizzateig   # HIER ändern
+      vars:
+        BUNDLE_ID: de.timobiehringer.pizzateig           # und HIER gleich
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Projekt vorbereiten
+        script: |
+          mkdir -p www assets
+          cp index.html www/
+          cp icon.png assets/icon-only.png
+          printf '{"appId":"%s","appName":"Pizzateig","webDir":"www"}' "$BUNDLE_ID" > capacitor.config.json
+          npm install
+          npx cap add ios
+          npx capacitor-assets generate --ios
+          npx cap sync ios
+      - name: Datenschutzdatei, nur iPhone, Exportangabe
+        script: |
+          cp PrivacyInfo.xcprivacy ios/App/App/
+          ruby -e 'require "xcodeproj"
+          p = Xcodeproj::Project.open("ios/App/App.xcodeproj")
+          t = p.targets.find { |x| x.name == "App" }
+          f = p.main_group["App"].new_file("PrivacyInfo.xcprivacy")
+          t.resources_build_phase.add_file_reference(f)
+          t.build_configurations.each { |c| c.build_settings["TARGETED_DEVICE_FAMILY"] = "1" }
+          p.save'
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist
+      - name: Signieren und bauen
+        script: |
+          xcode-project use-profiles
+          (cd ios/App && agvtool new-version -all "$PROJECT_BUILD_NUMBER")
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

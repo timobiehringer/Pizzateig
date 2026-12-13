@@ -1,0 +1,15 @@
+{
+  "name": "pizzateig",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^8",
+    "@capacitor/ios": "^8",
+    "@capacitor/local-notifications": "^8",
+    "@capacitor/preferences": "^8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8",
+    "@capacitor/assets": "^3"
+  }
+}
